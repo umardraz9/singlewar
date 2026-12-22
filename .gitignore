@@ -1,0 +1,14 @@
+.godot/
+override.cfg
+*.tmp
+*.log
+*.keystore
+.env*
+build/*
+!build/.gdignore
+!build/local-tests/
+build/local-tests/*
+!build/local-tests/harbor.gd
+!build/review-platforms/
+build/review-platforms/*
+!build/review-platforms/serve.py

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="helmet" x2="0" y2="1"><stop stop-color="#38d7cf"/><stop offset="1" stop-color="#057087"/></linearGradient>
+<linearGradient id="sand" x2="0" y2="1"><stop stop-color="#ffc34a"/><stop offset="1" stop-color="#f14c16"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="102" fill="#102341"/>
+<circle cx="256" cy="248" r="218" fill="url(#sand)"/>
+<path d="M20 380h472l-88 95H108Z" fill="#102341"/>
+<rect x="119" y="209" width="274" height="170" rx="80" fill="#102341"/>
+<path d="M100 246Q113 86 256 86T412 246Z" fill="url(#helmet)" stroke="#102341" stroke-width="20"/>
+<path fill="#fff4d5" d="M237 97h38l12 154h-62Z"/>
+<rect x="76" y="230" width="360" height="39" rx="18" fill="#164965"/>
+<path d="m161 287 74 17-6 24-51-11Z M351 287l-74 17 6 24 51-11Z" fill="#ffcf55"/>
+<path fill="#fff4d5" d="m98 351 122 27 36 21 36-21 122-27-24 36-134 54-134-54Z"/>
+</svg>
