@@ -1,0 +1,15 @@
+<script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js"></script>
+<script>
+if (window.GamePix) {
+ let hold=false,hook;
+ function pause(value){hold=value;if(hook)hook(value)}
+ GamePix.events.on('pause',()=>pause(true));
+ GamePix.events.on('resume',()=>pause(false));
+ window.signalPortal={
+   attach(fn){hook=fn;fn(hold)},
+   save(data){try{localStorage.setItem('signalrun.save',data)}catch{}},
+   restore(){try{return localStorage.getItem('signalrun.save')||''}catch{return ''}},
+   start(){}
+ };
+}
+</script>

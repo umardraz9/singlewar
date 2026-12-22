@@ -15,3 +15,9 @@ Open project.godot with Godot 4.7.2, wait for import and press F5. Drag across t
 Test-Level4.cmd runs the isolated Harbor suite. Install matching Godot export templates for builds. Choose Web for normal progression. For the local unlocked preview, export Review Web to build/review-platforms/web/index.html and run Play-Web-Review.cmd with Python 3 installed.
 
 This source tree excludes private saves, optional editor plugins, signing keys and generated builds.
+
+## Store packages
+
+Export the Web preset to build/public/index.html in a clean checkout. Run python tools/package.py to create the itch.io and GamePix archives and media kit under build/. Use clean output directories when rebuilding. The package loader targets modern browsers with DecompressionStream support. The GamePix build loads SDK v3 and connects pause, resume, mute and save synchronization. Validate it in the GamePix Testing Toolkit before publishing. Ads are not enabled.
+
+For a smaller download, import the large PNG textures with lossy compression at quality 0.83 and a 1536 pixel size limit in a separate web export copy. Keep the master artwork at full resolution.
