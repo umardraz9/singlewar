@@ -1,4 +1,4 @@
-# Signal Run
+# WARBOUND
 
 Research notes and a first playable level for an original mobile squad shooter. The title is a working name.
 

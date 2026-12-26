@@ -1,4 +1,4 @@
-# Signal Run • Game and visual design
+# WARBOUND • Game and visual design
 
 ## Player decisions
 

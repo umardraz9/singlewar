@@ -1,4 +1,4 @@
-# Signal Run | 50 levels ka review
+# WARBOUND | 50 levels ka review
 
 Godot mein F5 ya [Play-All-Levels.cmd](Play-All-Levels.cmd) se review map khulta hai. Saare missions available hain. Hara tick sirf review mein jeeti hui fight par lagta hai. Credits, shop, stars, replay count aur story review-50.cfg mein rehte hain. [Play-Story.cmd](Play-Story.cmd) se apni regular campaign kholein. F5 ko regular mode par wapas laane ke liye build/review-all.enabled ka naam review-all.disabled kar dein. Standard exports mein story mode rahega. Review presets alag hain.
 

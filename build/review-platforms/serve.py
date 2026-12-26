@@ -17,7 +17,7 @@ def main():
     handler = partial(Preview, directory=str(web))
     with ThreadingHTTPServer(("127.0.0.1", 8907), handler) as server:
         address = "http://127.0.0.1:8907/"
-        print("Signal Run Review", address, "Press Ctrl+C to stop.")
+        print("WARBOUND Review", address, "Press Ctrl+C to stop.")
         webbrowser.open(address)
         try:
             server.serve_forever()

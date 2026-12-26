@@ -1,4 +1,4 @@
-# Signal Run • Player and build guide
+# WARBOUND • Player and build guide
 
 Follow Mira across five environments and 50 missions to rescue her brother. [Watch the opening](build/Three-Knocks.mp4) or see the [story, unlocks and specialist counters](STORY.md).
 
@@ -79,7 +79,7 @@ Progress saves after a boss falls. Losing never removes unlocks or credits. Save
 
 Normal play uses `user://armory.cfg`. Autopilot runs in the editor and Autopilot command-line sessions use `user://autopilot/armory.cfg`. Stars, credits, gear, unlocks, story progress and the mute setting stay separate. A missing test profile starts from a new campaign. The Windows test profile on this machine was seeded once from the existing level 10 save.
 
-To play manually on the test profile, run `godot --path . -- --test-save` from the project directory with your Godot executable. Look for **Signal Run · Test save** in the game window title or the isolated save path in Godot's Output panel.
+To play manually on the test profile, run `godot --path . -- --test-save` from the project directory with your Godot executable. Look for **WARBOUND · Test save** in the game window title or the isolated save path in Godot's Output panel.
 
 If Autopilot takes over an open player session, the game reloads into the test profile. Finish a personal battle before starting automation to avoid losing the current attempt. Once testing begins, that game process stays on the test profile. After Autopilot stops, close the running game and press F5 again for normal play.
 

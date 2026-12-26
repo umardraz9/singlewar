@@ -1,4 +1,4 @@
-# Signal Run | Bridge flags and lights
+# WARBOUND | Bridge flags and lights
 
 Godot uses the [flag atlas](flags.png) and [lamp atlas](lights.png) directly. The [roadside controller](roadside.gd) selects the route's fabric, lamp, wind speed and light settings. The [cloth shader](standard.gdshader) keeps the hoist edge attached to the mast while moving the free end. The [lens](beacon.gdshader) and [road light](spill.gdshader) shaders animate the light. The game clock drives both effects.
 

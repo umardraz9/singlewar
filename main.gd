@@ -99,6 +99,19 @@ func select_save():
 	test_save=root.get_meta("signal_run_test_save",false) or OS.get_environment("AUTOPILOT_RUN_GOING")=="1" or OS.get_cmdline_user_args().has("--test-save")
 	if playtest_bridge!=null:
 		test_save=test_save or playtest_bridge.run_active or not playtest_bridge.cli_run.is_empty() or not playtest_bridge.cli_url.is_empty()
+	if not test_save and not FileAccess.file_exists("user://migration_v1") and OS.get_name() in ["Windows","macOS","Linux"]:
+		var success=true
+		var old=OS.get_user_data_dir().get_base_dir().path_join("Signal Run")
+		for key in ["armory.cfg","review-50.cfg","progress","muted","review-50-muted"]:
+			var src=old.path_join(key)
+			var dest=OS.get_user_data_dir().path_join(key)
+			if FileAccess.file_exists(src) and not FileAccess.file_exists(dest):
+				if DirAccess.copy_absolute(src,dest)!=OK:
+					success=false
+					push_warning("Could not migrate "+key)
+		if success:
+			var marker=FileAccess.open("user://migration_v1",FileAccess.WRITE)
+			if marker: marker.close()
 	if test_save:
 		# Never fall back to the player's files, even if the directory is unwritable.
 		root.set_meta("signal_run_test_save",true)
@@ -106,13 +119,13 @@ func select_save():
 		sound.mute_path=TEST_DIR+"muted"
 		if DirAccess.make_dir_recursive_absolute(TEST_DIR)!=OK:
 			push_warning("Test save folder unavailable. Progress is session-only.")
-		root.title="Signal Run · Test save"
-		print("Signal Run using isolated save ",menu.save_name)
+		root.title="WARBOUND · Test save"
+		print("WARBOUND using isolated save ",menu.save_name)
 	elif OS.has_feature("campaign_review") or OS.get_cmdline_user_args().has("--review-all") or (OS.has_feature("editor") and FileAccess.file_exists("res://build/review-all.enabled") and OS.get_cmdline_user_args().is_empty()):
 		review_all=true
 		menu.save_name="user://review-50.cfg"
 		sound.mute_path="user://review-50-muted"
-		root.title="Signal Run  |  Review 01-50"
+		root.title="WARBOUND  |  Review 01-50"
 	elif FileAccess.file_exists("user://progress"):
 		unlocked=clampi(FileAccess.get_file_as_string("user://progress").to_int(),1,LAST+1)
 

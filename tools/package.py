@@ -30,7 +30,7 @@ def make(src,dest,portal=False):
  js.write_text(s)
  html=dest/'index.html'
  s=re.sub(r'<img id="status-splash"[^>]*>','',html.read_text())
- s=s.replace('<title>Signal Run</title>','<title>Signal Run</title>'+''.join('<link rel="preload" as="fetch" crossorigin href="'+x+'">' for x in [name,packname]))
+ s=s.replace('</title>','</title>'+''.join('<link rel="preload" as="fetch" crossorigin href="'+x+'">' for x in [name,packname]))
  s=s.replace('<script src="index.js"></script>',((tools/'portal.html').read_text() if portal else '')+'<script src="index.js?v='+hashlib.sha256(js.read_bytes()).hexdigest()[:10]+'"></script>')
  html.write_text(s)
 def archive(folder,file):
@@ -41,5 +41,5 @@ def archive(folder,file):
 if __name__=='__main__':
  for platform in ['itch','gamepix']:
   make(here/('review' if platform=='local' else 'public'),here/platform,platform=='gamepix')
-  if platform!='local':archive(here/platform,here/('Signal-Run-'+platform+'.zip'))
- archive(tools.parent/'media',here/'Signal-Run-Media.zip')
+  if platform!='local':archive(here/platform,here/('WARBOUND-'+platform+'.zip'))
+ archive(tools.parent/'media',here/'WARBOUND-Media.zip')

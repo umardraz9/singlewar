@@ -1,4 +1,4 @@
-# Signal Run environment artwork
+# WARBOUND environment artwork
 
 Built-in image_gen tool. Each image is used as a full-bleed backdrop in Godot. The bridge, moving traffic, road surface and props are rendered by the game.
 

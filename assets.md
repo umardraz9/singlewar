@@ -1,4 +1,4 @@
-# Signal Run • Asset register
+# WARBOUND • Asset register
 
 | Source | Contents | Use |
 |---|---|---|
@@ -14,7 +14,7 @@
 
 ## Menu art
 
-[menu.gd](menu.gd) draws controls, labels, paths and stat comparisons at runtime. The AI-generated [command squad](ui/command.png) and [title lettering](ui/title.png) are separate layers for phone and desktop. The [interface sheet](ui/kit.png) contains 16 illustrated assets including navigation, map buildings, Specialist equipment, coins and a medal. The old lobby image remains available for reference. [Store](ui/store.png) contains four item illustrations rendered from individual regions. [Canyon](ui/map.png), [jungle](ui/jungle.png), [snow](ui/snow.png), [port](ui/port.png) and [volcanic](ui/volcano.png) artwork provide the five campaign backgrounds. The menu retains the most recently viewed map texture and requests the next one when the chapter changes.
+[menu.gd](menu.gd) draws controls, labels, paths and stat comparisons at runtime. The AI-generated [command squad](ui/command.png) and [title lettering](ui/warbound-logo.png) are separate layers for phone and desktop. The [interface sheet](ui/kit.png) contains 16 illustrated assets including navigation, map buildings, Specialist equipment, coins and a medal. The old lobby image remains available for reference. [Store](ui/store.png) contains four item illustrations rendered from individual regions. [Canyon](ui/map.png), [jungle](ui/jungle.png), [snow](ui/snow.png), [port](ui/port.png) and [volcanic](ui/volcano.png) artwork provide the five campaign backgrounds. The menu retains the most recently viewed map texture and requests the next one when the chapter changes.
 
 The ui folder contains 20 custom SVG symbols. Barlow Black Italic, Bold and SemiBold are bundled with the [SIL Open Font License](ui/OFL.txt). Retain the license when distributing the fonts. The browser and native builds use the same local resources.
 

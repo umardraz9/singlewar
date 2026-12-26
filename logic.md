@@ -1,4 +1,4 @@
-# Signal Run • Runtime rules
+# WARBOUND • Runtime rules
 
 ## Ownership and state
 

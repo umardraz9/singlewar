@@ -1,6 +1,6 @@
 > Historical run. See [50-level review](REVIEW-50.md) for current pacing and characters.
 
-# Signal Run | Campaign rollout
+# WARBOUND | Campaign rollout
 
 One local Godot simulation per mission with the built-in steering routine, no shop purchases and a separate profile. This run checked progression, not human difficulty. Timings are whole seconds. The team count includes the commander. Casualties count losses even when someone returns. The shop check separately covers rescue charges and reward persistence.
 

@@ -1,4 +1,4 @@
-# Signal Run • Frontline Warfare, missions 6–10
+# WARBOUND • Frontline Warfare, missions 6–10
 
 [Watch the 15-second gameplay montage](build/Frontline-6-10.mp4) · [Campaign and controls](game.md) · [Radio Log](STORY.md)
 
