@@ -1,6 +1,9 @@
 extends RefCounted
 # Shared art and combat rules for the four fronts after Sunbreak.
-const SHEET=preload("res://battle/relay.png")
+static var SHEET:Texture2D:
+	get:
+		if SHEET==null: SHEET=load("res://battle/relay.png")
+		return SHEET
 const NAMES=["Bastion","Vesper","Glacier","Cinder"]
 const ALLIES=["Breacher","Hacker","Torch","Aegis"]
 const ENEMIES=["Bulwark","Jammer","Frost gunner","Bomber"]

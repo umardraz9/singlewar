@@ -1,0 +1,24 @@
+<style>
+#status,#deploy {
+  color:#fff; background:radial-gradient(ellipse at 50% 30%,#153650,#061421 76%);
+  font:700 13px/1.4 system-ui,sans-serif; letter-spacing:.12em;
+}
+#status {visibility:visible; gap:15px}
+#status img {width:84px;height:84px;border-radius:22px}
+#status-progress {position:static;width:min(260px,65vw);height:6px;accent-color:#ffbf38}
+#deploy {position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#041222b8;pointer-events:auto}
+#deploy[hidden] {display:none}
+#deploy::after {content:"";width:180px;height:4px;margin:13px auto;display:block;
+  background:linear-gradient(90deg,#ffbb32 33%,#ffbb3226 33%,#ffbb3226 66%,#ffbb32 66%);
+  background-size:200% 100%;animation:travel 1.1s ease-in-out infinite alternate}
+@keyframes travel {to {background-position:100% 0}}
+@media (prefers-reduced-motion:reduce){#deploy::after{animation:none}}
+</style>
+<div id="deploy" role="status" hidden></div>
+<script>
+window.warboundDeploy = level => {
+  const el=document.getElementById("deploy");
+  el.hidden=!level;
+  el.textContent=level ? "DEPLOYING  /  "+String(level).padStart(2,'0') : "";
+};
+</script>

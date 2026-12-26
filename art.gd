@@ -19,8 +19,8 @@ const BEVEL=4
 func _init():
 	paint.shader=preload("res://enamel.gdshader")
 	var ball=SphereMesh.new()
-	ball.radial_segments=20
-	ball.rings=9
+	ball.radial_segments=12 if OS.has_feature("web") else 20
+	ball.rings=5 if OS.has_feature("web") else 9
 	var cone=CylinderMesh.new()
 	cone.top_radius=0
 	cone.height=1
@@ -430,6 +430,7 @@ func machine(k):
 
 func bridge(k):
 	if k=="road":
+		var trim=0 if OS.has_feature("web") else BEVEL
 		part(0,-.415,0,8,.819,6,"939299")
 		for s in [-1,1]:
 			part(s*3.936,.069,0,.299,.351,6.,GRAPHITE)
@@ -439,10 +440,10 @@ func bridge(k):
 				var z=i*2-2
 				part(s*3.926,.332,z,.314,.626,.348,TEAL_DARK,BEVEL)
 				part(s*3.923,.598,z,.337,.191,.38,STEEL,BEVEL)
-				part(s*3.775,.573,z,.054,.113,.212,"ffea7c",BEVEL)
-				part(s*3.768,.278,z,.057,.137,.248,GOLD,BEVEL)
+				part(s*3.775,.573,z,.054,.113,.212,"ffea7c",trim)
+				part(s*3.768,.278,z,.057,.137,.248,GOLD,trim)
 				part(s*3.769,.156,z+.93,.034,.096,1.25,ORANGE)
-				part(s*3.628,.009,z,.211,.043,.56,GRAPHITE,BEVEL)
+				part(s*3.628,.009,z,.211,.043,.56,GRAPHITE,trim)
 				for j in 5: part(s*3.628,.033,z-.184+.092*j,.163,.015,.034,STEEL)
 		return
 	var blue=k=="gate"

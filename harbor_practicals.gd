@@ -177,6 +177,9 @@ func build_practical(site:Vector2):
 	# The existing sun supplies shadow silhouettes; no additional shadow atlas
 	# passes. Footings use the shared cheap contact material.
 	light.shadow_enabled=false
+	# The wet deck already computes the cones and reflections. Avoid
+	# relinking a separate spotlight shader when each moving mesh enters.
+	light.visible=not OS.has_feature("web")
 	lights.append(light)
 
 func build_dock_mist():

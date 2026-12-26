@@ -163,7 +163,7 @@ func tick(dt:float):
 	elif g.clock>7. and g.survival.recovery(): return
 	# Never send an extra volley into the announced escape from a boss combo.
 	if g.convoy.alerts.size()>1: return
-	if g.stage>=4 and not g.convoy.alerts.is_empty() and g.convoy.alerts[0].has("gunship"): return
+	if not g.convoy.alerts.is_empty() and g.convoy.alerts[0].has("gunship"): return
 	var before=bursts.size()
 	if not send_burst():
 		next_burst=g.clock+.16

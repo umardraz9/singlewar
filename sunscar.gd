@@ -11,6 +11,7 @@ var camera_clock=0.
 var architecture:ShaderMaterial
 var haze=ShaderMaterial.new()
 var shadows: Array[MeshInstance3D]=[]
+var unit_shadows:MultiMesh
 var shadow_material: ShaderMaterial
 var hull_shadow: MeshInstance3D
 var track_dust: Array[MeshInstance3D]=[]
@@ -30,7 +31,24 @@ func install(owner_game):
 	build_gatehouse()
 	add_drift()
 	build_shadows()
-	for i in 32: shadows.append(contact(Vector2(.93,.74)))
+	if OS.has_feature("web"):
+		var batch=MultiMeshInstance3D.new()
+		unit_shadows=MultiMesh.new()
+		unit_shadows.transform_format=MultiMesh.TRANSFORM_3D
+		var plane=PlaneMesh.new()
+		plane.size=Vector2.ONE
+		unit_shadows.mesh=plane
+		unit_shadows.instance_count=128
+		unit_shadows.visible_instance_count=0
+		batch.multimesh=unit_shadows
+		batch.material_override=shadow_material
+		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+		# Sample after the infantry and vehicle animations have set their poses.
+		process_priority=300
+	else:
+		set_process(false)
+		for i in 32: shadows.append(contact(Vector2(.93,.74)))
 	build_wake()
 	add_child(particles)
 	air.install(skyline,particles)
@@ -281,3 +299,25 @@ func animate_wake(base: Vector3):
 		p.scale=Vector3.ONE*(.55+age*1.83)
 		p.position=Vector3(base.x+side*(.74+age*.21),.11+.23*age,base.z+age*1.01-.09)
 		p.material_override.set_shader_parameter("age",age)
+
+# Contact shadows share a single quad and shader. Keep each enemy's local
+# transform and visibility for scripted jumps, retreats and truck arrivals.
+func _process(_dt):
+	if not unit_shadows or not is_visible_in_tree(): return
+	var count=game.team.size()+game.mobs.size()
+	if count>unit_shadows.instance_count:
+		unit_shadows.instance_count=maxi(count,unit_shadows.instance_count*2)
+	var i=0
+	for ally in game.team:
+		var at=ally.position+Vector3(-.082,.019,-.045)
+		var dims=ally.scale*Vector3(.93,1.,.74)
+		unit_shadows.set_instance_transform(i,Transform3D(Basis.from_scale(dims),at))
+		i+=1
+	for enemy in game.mobs:
+		var node:Node3D=enemy.shade
+		if not node.is_visible_in_tree(): continue
+		var width:float=game.Battle.WIDTHS[enemy.k]
+		var pos=node.global_transform.scaled_local(Vector3(width*1.23,1.,width*.81))
+		unit_shadows.set_instance_transform(i,pos)
+		i+=1
+	unit_shadows.visible_instance_count=i

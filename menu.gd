@@ -1,13 +1,19 @@
 extends Control
 # Artwork is static. All labels, nodes, credits and interactive targets are drawn at runtime.
-const HERO=preload("res://ui/command.png")
+static var HERO:Texture2D:
+	get:
+		if HERO==null: HERO=load("res://ui/command.png")
+		return HERO
 const MAPS=["map","jungle","snow","port","volcano"]
 const CHAPTERS=["Three Knocks","Break the Wall","Silent Skies","Icebound","Last Crossing"]
 var story=preload("res://story.gd").new()
 var check_story=false
 var current_art:Texture2D
 var map_index=-1
-const GEAR=preload("res://ui/store.png")
+static var GEAR:Texture2D:
+	get:
+		if GEAR==null: GEAR=load("res://ui/store.png")
+		return GEAR
 const HEAD=preload("res://ui/Barlow-BlackItalic.ttf")
 const BOLD=preload("res://ui/Barlow-Bold.ttf")
 const BODY=preload("res://ui/Barlow-SemiBold.ttf")
@@ -61,7 +67,10 @@ var entry=0
 var press_at=Vector2.ZERO
 var time=0.
 const KIT=preload("res://ui/kit.png")
-const TITLE=preload("res://ui/warbound-logo.png")
+static var TITLE:Texture2D:
+	get:
+		if TITLE==null: TITLE=load("res://ui/warbound-logo.png")
+		return TITLE
 const Art=preload("res://battle_art.gd")
 const STEEL=Color("486788")
 const SUB=Color("b3ccdf")
@@ -193,7 +202,12 @@ func open_screen(id):
 	queue_redraw()
 	game.hud.queue_redraw()
 
+var deploying=false
+var battle_materials_ready=false
+var infantry_ready=false
+
 func action(id):
+	if deploying: return
 	held=""
 	focus_index=-1
 	targets.clear()
@@ -215,8 +229,50 @@ func action(id):
 			if level>game.unlocked or level>game.LAST:
 				queue_redraw()
 				return
+			# Give the browser a chance to paint before the first GL shader pass.
+			var browser=JavaScriptBridge.get_interface("window") if OS.has_feature("web") else null
+			if browser and browser.warboundDeploy:
+				deploying=true
+				browser.warboundDeploy(level)
+				await RenderingServer.frame_post_draw
+				await get_tree().process_frame
 			game.reset_run(level)
 			open_screen("run")
+			if deploying:
+				# Draw tiny copies once behind the overlay. WebGL otherwise stops
+				# mid-wave to link the bird, spark, weapon and aircraft materials.
+				var preview:Node3D
+				if not battle_materials_ready:
+					preview=Node3D.new()
+					game.cam.add_child(preview)
+					for model in [game.convoy.harbor_airframe,game.sunscar.air.flock]:
+						var sample=model.duplicate()
+						preview.add_child(sample)
+						sample.transform=Transform3D.IDENTITY
+						sample.show()
+					preview.add_child(game.art.make("spark"))
+					preview.add_child(game.art.make("rifle"))
+					preview.position=Vector3(0.,0.,-3.)
+					preview.scale=Vector3.ONE*.002
+					preview.show()
+					battle_materials_ready=true
+				# The van troops use a different billboard from the regular squad.
+				var infantry_sample:Sprite3D
+				if game.terrain in [3,4] and not infantry_ready:
+					var infantry=game.weather.infantry
+					var poses=infantry.load_role("rifleman")
+					if not poses.is_empty():
+						infantry_sample=infantry.soldier_card()
+						infantry_sample.texture=poses[0]
+						infantry_sample.position=Vector3(0.,0.,-2.)
+						infantry_sample.pixel_size=.00001
+						game.cam.add_child(infantry_sample)
+						infantry_ready=true
+				await RenderingServer.frame_post_draw
+				if infantry_sample: infantry_sample.queue_free()
+				if preview: preview.queue_free()
+				browser.warboundDeploy(0)
+				deploying=false
 			if OS.has_feature("web"):
 				var win=JavaScriptBridge.get_interface("window")
 				if win.signalPortal: win.signalPortal.start()
@@ -249,6 +305,7 @@ func find_id(p):
 	return ""
 
 func handle(ev):
+	if deploying: return
 	if story.index>=0 or story.library:
 		story.control(ev)
 		return
@@ -358,7 +415,10 @@ func plate(r,fill,edge=STEEL,rad=15):
 func photo(tex,anchor=.5,vertical=.5):
 	var full=tex.get_size()
 	var size_src=size/maxf(w/full.x,h/full.y)
-	draw_texture_rect_region(tex,Rect2(Vector2.ZERO,size),Rect2((full-size_src)*Vector2(anchor,vertical),size_src))
+	var origin=(full-size_src)*Vector2(anchor,vertical)
+	draw_texture_rect_region(tex,Rect2(Vector2.ZERO,size),Rect2(origin,size_src))
+	var zoom=size/size_src
+	return Rect2(-origin*zoom,full*zoom)
 
 func btn(r,key,label,bright=false,sym=""):
 	var c=HONEY if bright else Color("183650")
@@ -541,11 +601,14 @@ func road_segment(points,index):
 	draw_polyline(road,Color("0ea18c") if clear else Color("9d8059"),10.,true)
 	for n in [3,8,13,18]: draw_line(road[n],road[n+2],Color("fff3d4"),2.6,true)
 
+var patrol=preload("res://map_patrol.gd").new()
+
 func atlas():
 	if map_index!=page:
 		map_index=page
 		current_art=load("res://ui/"+MAPS[page]+".png")
-	photo(current_art,.32+.035*page)
+	var map_rect=photo(current_art,.32+.035*page)
+	patrol.paint(self,map_rect)
 	draw_texture_rect(fade_y,Rect2(Vector2.ZERO,size),false)
 	var cx=w*.5
 	var cw=minf(w-24,505.)
@@ -801,7 +864,7 @@ const LESSONS=[
 	["Aegis","The first blast from a Bomber or Cinder loses three damage. The shield takes five seconds to recharge.","Joins the ranks from Stage 41."]]]
 func lesson_image(i,pos,span):
 	if guide_tab>=5:
-		artwork(Elite.SHEETS[i/3],Elite.region(i,guide_tab-5),pos,span)
+		artwork(Elite.sheet(i),Elite.region(i,guide_tab-5),pos,span)
 		return
 	if guide_tab==0:
 		if i==0: artwork(Art.KIT,Art.GUNS[0],pos,span)
@@ -818,7 +881,7 @@ func lesson_image(i,pos,span):
 	elif guide_tab==3:
 		if i<3:
 			var squad=preload("res://squad.gd")
-			artwork([squad.LEADER,squad.MEDIC,squad.SCOUT][i],Rect2(0,0,512,512),pos,span)
+			artwork(squad.hero_sheet(i),Rect2(0,0,512,512),pos,span)
 		else:
 			var name=INDEX[3][i].to_lower()
 			var rect=Art.HOSTILES[name]
@@ -925,7 +988,7 @@ func results():
 		var note=Elite.lesson(unit,int(foe>=0))
 		var tone=MINT if ally>=0 else Color("ffab73")
 		panel(Rect2(x-163,y+155,326,81),Color("132c43"),13,Color(tone,.48))
-		artwork(Elite.SHEETS[unit/3],Elite.region(unit,int(foe>=0)),Vector2(x-128,y+195),73.)
+		artwork(Elite.sheet(unit),Elite.region(unit,int(foe>=0)),Vector2(x-128,y+195),73.)
 		text_at(x-93,y+174,("UNLOCKED   /   " if ally>=0 else "NEXT THREAT   /   ")+note[0].to_upper(),14,tone,BOLD)
 		draw_multiline_string(BODY,Vector2(x-93,y+197),note[1],HORIZONTAL_ALIGNMENT_LEFT,245,14,3,ICE)
 	elif game.stage==4:

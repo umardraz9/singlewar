@@ -18,7 +18,6 @@ var second_front=false
 var terrain=1
 var combat_tier=1
 var late=0.
-var gunship=false
 # Existing rig and movement profiles correspond to the original five bosses.
 var boss_profile=1
 var unlocked=1
@@ -201,7 +200,6 @@ func reset_run(id):
 	terrain=1+(stage-1)%5
 	combat_tier=mini(stage,10)
 	late=clampf((stage-10)/40.,0.,1.)
-	gunship=stage==4 or (stage>=9 and terrain in [2,4])
 	boss_profile={"atlas":1,"drill":2,"warden":3,"titan":4}[cfg.boss] if second_front else stage
 	elites=preload("res://harbor_elites.gd").new(self) if stage>=4 else null
 	ops.reset(self)
@@ -306,7 +304,13 @@ func enemy(kind,lane,z,rank_row=0,packet_index=-1):
 	n.scale=Vector3.ONE*stats[3]*(breadth*.391 if stats[3]<3. else 1.)
 	var w=Battle.WIDTHS[kind]
 	var actor=Battle.card(n,Battle.sheet(kind),Battle.HOSTILES[kind],w)
-	var shade=Battle.shadow(n,sunscar.shadow_material,w*1.23,w*.81)
+	var shade
+	if sunscar.unit_shadows:
+		shade=Node3D.new()
+		n.add_child(shade)
+		shade.position.y=.023
+	else:
+		shade=Battle.shadow(n,sunscar.shadow_material,w*1.23,w*.81)
 	var hp=stats[0]*cfg.health*(lerpf(.92,1.18,stage/100.) if stats[3]<3. else 1.)
 	if opening.live and stats[3]<3.:
 		hp*=(.78+.14*mini(wave if packet_index<0 else packet_index,7)+.062*(4. if second_front else stage))
@@ -602,6 +606,10 @@ func tick(dt):
 	animate_squad(dt)
 
 func round_fx(muzzle,point,index,counter,tier):
+	# Budget cosmetic tracers only. Damage, recoil, enemy warnings and
+	# commander shots still run for the full squad on every device.
+	if web_canvas and not counter and index>=4 and effects.size()>=14:
+		if (index+volley)%3!=0 or effects.size()>=24: return
 	var tint=Color("47ffdf") if counter or (opening.live and defense.surge>0.) else (Color("46dfff") if boost>0. else Color(TINT[tier]))
 	effects.append({"a":muzzle,"b":point,"life":.205,"color":tint,"tier":tier,"counter":counter,"eject":index%3==0,"angle":index*1.67})
 
@@ -766,10 +774,47 @@ func press(p,can_steer=true)->bool:
 		steer(p)
 	return false
 
+# A shared white mask atlas lets the web canvas batch adjacent colored
+# plates. Flat style boxes rebuild a rounded polygon for every meter tick.
+var web_plates:Texture2D
+var web_canvas=OS.has_feature("web")
+func build_plate_atlas():
+	var image=Image.create(256,384,false,Image.FORMAT_RGBA8)
+	image.fill(Color(1.,1.,1.,0.))
+	for radius in range(1,25):
+		var offset=Vector2i(((radius-1)%4)*64,floori((radius-1)/4.)*64)
+		var extent=radius*2+2
+		for y in extent:
+			for x in extent:
+				var dx=maxf(0.,absf(x+.5-extent*.5)-1.)
+				var dy=maxf(0.,absf(y+.5-extent*.5)-1.)
+				var opacity=clampf(radius+.5-sqrt(dx*dx+dy*dy),0.,1.)
+				image.set_pixel(offset.x+x,offset.y+y,Color(1.,1.,1.,opacity))
+	web_plates=ImageTexture.create_from_image(image)
+
+var box_styles={}
 func box(cx,cy,w,h,c,r=10):
-	var style=StyleBoxFlat.new()
-	style.bg_color=c
-	style.set_corner_radius_all(r)
+	if web_canvas:
+		var bounds=Rect2(cx-w*.5,cy-h*.5,w,h)
+		if w<=0. or h<=0.: return bounds
+		var radius=mini(24,mini(int(r),floori(minf(w,h)*.5)))
+		if radius<=1:
+			hud.draw_rect(bounds,c)
+		else:
+			if not web_plates: build_plate_atlas()
+			var offset=Vector2(((radius-1)%4)*64,floori((radius-1)/4.)*64)
+			var src=Rect2(offset,Vector2.ONE*(radius*2+2))
+			var inset=Vector2.ONE*radius
+			RenderingServer.canvas_item_add_nine_patch(hud.get_canvas_item(),bounds,src,web_plates.get_rid(),inset,inset,RenderingServer.NINE_PATCH_STRETCH,RenderingServer.NINE_PATCH_STRETCH,true,c)
+		return bounds
+	var key=Vector2i(c.to_rgba32(),r)
+	var style=box_styles.get(key)
+	if not style:
+		style=StyleBoxFlat.new()
+		style.bg_color=c
+		style.set_corner_radius_all(r)
+		# Animated tints must not grow the cache indefinitely.
+		if box_styles.size()<128: box_styles[key]=style
 	var rect=Rect2(cx-w*.5,cy-h*.5,w,h)
 	hud.draw_style_box(style,rect)
 	return rect

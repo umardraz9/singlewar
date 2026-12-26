@@ -14,12 +14,12 @@ On Windows, macOS and Linux, the first normal launch copies existing Signal Run 
 
 ## Test and export
 
-Test-Level4.cmd runs the isolated Harbor suite. Install matching Godot export templates for builds. Choose Web for normal progression. For the local unlocked preview, export Review Web to build/review-platforms/web/index.html and run Play-Web-Review.cmd with Python 3 installed.
+Test-Level4.cmd runs the isolated Harbor suite. Install matching Godot export templates for builds. Use Python 3.10+ and run `python tools/web_build.py "path/to/godot" --review` for the unlocked local preview, then launch Play-Web-Review.cmd. Omit `--review` to create build/WARBOUND-Web.zip with normal progression. The web preparation step uses a separate project under build/web-stage to keep the original art intact. It targets the Godot 4.7.2 texture and JS formats. Recheck the template bindings and light types before changing Godot versions or adding omni or area lights.
 
 This source tree excludes private saves, optional editor plugins, signing keys and generated builds.
 
 ## Store packages
 
-Export the Web preset to build/public/index.html in a clean checkout. Run python tools/package.py to create the itch.io and GamePix archives and media kit under build/. Use clean output directories when rebuilding. The package loader targets modern browsers with DecompressionStream support. The GamePix build loads SDK v3 and connects pause, resume, mute and save synchronization. Validate it in the GamePix Testing Toolkit before publishing. Ads are not enabled.
+Run the normal web build above to prepare build/public/index.html. Run python tools/package.py to create the itch.io and GamePix archives and media kit under build/. Use clean output directories when rebuilding. Use a WebGL 2 browser and serve index.wasm as application/wasm. Enable HTTP compression for the engine if the host supports it. The single-threaded web export presents directly to the main canvas. For a performance check, use a fresh browser profile, deploy, trigger air support and collect the first weapon upgrade. Measure deployment and active gameplay separately. The GamePix build loads SDK v3 and connects pause, resume, mute and save synchronization. Validate it in the GamePix Testing Toolkit before publishing. Ads are not enabled.
 
-For a smaller download, import the large PNG textures with lossy compression at quality 0.83 and a 1536 pixel size limit in a separate web export copy. Keep the master artwork at full resolution.
+Keep the original atlas sizes in the editor. The web tool restores the logical sprite coordinates after scaling selected textures. Applying one size limit to every sheet changes the crop of the reward cards.

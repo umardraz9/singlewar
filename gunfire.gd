@@ -29,13 +29,14 @@ static func explosion(g,f,p):
 	var flare=1.-smoothstep(.0,.61,age)
 	var center=p-Vector2(0,reach*age*.55)
 	var size=reach*(2.37+.65*age)
-	if flare>0.:
+	if flare>0. and (not g.web_canvas or g.effects.size()<16):
 		glow(g.hud,center,size*.93,Color(1.,.52,.08,.67*flare))
 	var r=reach*(.14+1.68*sqrt(age))
 	var ellipse=Vector2(1.,.47)
-	g.hud.draw_set_transform(p,0.,ellipse)
-	g.hud.draw_arc(Vector2.ZERO,r,0.,TAU,36,Color(1.,.78,.43,.71*(1.-age)*(1.-age)*strength),maxf(1.,(1.-age)*4.),true)
-	g.hud.draw_set_transform(Vector2.ZERO)
+	if not g.web_canvas or g.effects.size()<16:
+		g.hud.draw_set_transform(p,0.,ellipse)
+		g.hud.draw_arc(Vector2.ZERO,r,0.,TAU,18 if g.web_canvas else 36,Color(1.,.78,.43,.71*(1.-age)*(1.-age)*strength),maxf(1.,(1.-age)*4.),true)
+		g.hud.draw_set_transform(Vector2.ZERO)
 	var frame=age*5.7
 	var tile=mini(5,floori(frame))
 	var mix_in=smoothstep(.27,.97,frame-tile) if tile<5 else 0.
@@ -77,7 +78,7 @@ static func draw(g,f):
 			hud.draw_set_transform(Vector2.ZERO)
 			hud.draw_circle(origin,r*.30,Color("fffbe8"))
 	# Small brass ejections, alternating with energy discharges on upgrades.
-	if f.tier<2 and f.eject:
+	if f.tier<2 and f.eject and (not g.web_canvas or g.effects.size()<14):
 		var v=Vector3(2.2,1.64,.74)
 		var p=g.cam.unproject_position(f.a+Vector3.BACK*.47+v*t*.25+Vector3.DOWN*.55*t*t)
 		var spin=Vector2.from_angle(13.*t)*2.1
@@ -97,7 +98,7 @@ static func draw(g,f):
 	elif f.eject or f.counter:
 		var fade=clampf((t-.58)/.42,0.,1.)
 		glow(hud,target,(19. if f.counter else 11.)*(1.+fade),Color(tint,.76*(1.-fade)))
-		for j in 4:
+		for j in (2 if g.web_canvas else 4):
 			var ray=Vector2.from_angle(j*1.86+f.angle)
 			var size=sqrt(fade)*(23. if f.counter else 12.)
 			hud.draw_line(target+ray*size*.48,target+ray*size,Color(tint,1.-fade),1.9,true)
@@ -111,10 +112,11 @@ static func shimmer(g,f,p):
 	var center=p-Vector2(0.,radius*t*.71)
 	var hud=g.hud
 	if t<.56: glow(hud,center,radius*(.72+t),Color(tint,.64*(1.-t/.56)))
-	for j in 9:
+	var rays=5 if g.web_canvas else 9
+	for j in rays:
 		var u=clampf((t-.042*(j%3))*1.11,0.,1.)
 		if u<=0. or u>=1.: continue
-		var dir=Vector2.from_angle(j*TAU/9.+.21)
+		var dir=Vector2.from_angle(j*TAU/rays+.21)
 		var ray=dir*Vector2(1.,.74)*radius*(.67+.36*sin(j*4.2))
 		var tip=center+ray*(1.-(1.-u)*(1.-u))
 		var fade=1.-smoothstep(.32,1.,u)

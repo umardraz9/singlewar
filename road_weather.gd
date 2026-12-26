@@ -49,6 +49,7 @@ var impact_cooldown := 0.0
 var batch: SurfaceTool
 var van_mat := StandardMaterial3D.new()
 var harbor_van_mat:StandardMaterial3D
+var web_van:StandardMaterial3D
 var harbor_van_trim:Array[Node3D]=[]
 var harbor_brake:StandardMaterial3D
 var opaque_cache := {}
@@ -86,6 +87,7 @@ func install(game):
 	harbor_van_mat.albedo_color=Color("d8dfe0")
 	harbor_van_mat.roughness=.76
 	harbor_van_mat.metallic=.16
+	if OS.has_feature("web"): web_van=harbor_van_mat.duplicate()
 	harbor_brake=solid("a63229",true).duplicate() as StandardMaterial3D
 	docks=Node3D.new()
 	docks.name="ServiceBays"
@@ -117,9 +119,14 @@ func select(level):
 		g.cam.environment.fog_density=original_fog_density
 		g.landscape.light.light_energy=original_sun_energy
 	stage_id=level
+	if OS.has_feature("web") and stage_id in [3,4] and not g.testing:
+		# Decode the van poses before combat instead of during each dismount.
+		for role in infantry.PATHS: infantry.load_role(role)
 	for trim in harbor_van_trim: trim.visible=true
 	for body in [watch.get_node("RoverBody"),rival_intact.get_node("RoverBody")]:
 		body.material_override=harbor_van_mat
+	if web_van and stage_id==4 and g.landscape.active!=7:
+		rival_intact.get_node("RoverBody").material_override=web_van
 	visible=stage_id in [3,4]
 	harbor.visible=stage_id==4 and g.landscape.active!=7
 	if stage_id==4 or old==4:
@@ -328,6 +335,15 @@ func update(dt):
 	elif vehicle_state=="leave": distant=1.-smoothstep(DRIVE_OUT-.63,DRIVE_OUT,state_time)
 	rival.scale=Vector3(1.06 if stage_id==3 else 1.21,1.23,1.31)*maxf(.001,distant)
 	rival.position.y=DECK_Y-TIRE_LOW*rival.scale.y
+	if web_van and harbor.visible:
+		# Sample the same four lamp positions once per vehicle on the web.
+		var paint=harbor_van_mat.albedo_color
+		for site in practicals.ARM_SITES:
+			var offset=Vector2(rival.position.x-signf(site.x)*2.29*g.breadth,rival.position.z-site.y-.83)
+			var warmth=1.-smoothstep(.65,4.1,offset.length())
+			paint+=(practicals.AMBER if site.x<0. else practicals.COLD)*(.32*warmth)
+		paint.a=1.
+		web_van.albedo_color=paint
 	if absf(rival.position.z-previous_z)<2.1:
 		wheel_angle+=(rival.position.z-previous_z)/(.275*1.23)
 	previous_z=rival.position.z

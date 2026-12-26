@@ -161,3 +161,24 @@ func build(c):
 		c.harbor_ports.append(tip)
 		box(airframe,Vector3(x*.49,-.07,.1),Vector3(.045,.032,.59),stripe)
 		box(airframe,Vector3(x*.35,.31,2.37),Vector3(.061,.061,.115),c.air_material("ff6334" if x<0 else "51f3b3",.4,.8))
+	# Leave rotors and articulated pods independent. Share the rigid surfaces
+	# between the allied helicopter and the enemy copy.
+	merge_panels(airframe)
+
+func merge_panels(parent:Node3D):
+	var groups={}
+	for n in parent.get_children():
+		if n is MeshInstance3D and n.material_override is StandardMaterial3D:
+			var mat=n.material_override
+			if not groups.has(mat): groups[mat]=[]
+			groups[mat].append(n)
+	for mat in groups:
+		var pieces=groups[mat]
+		if pieces.size()<2: continue
+		var builder=SurfaceTool.new()
+		builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for piece in pieces:
+			builder.append_from(piece.mesh,0,piece.transform)
+			parent.remove_child(piece)
+			piece.free()
+		part(parent,builder.commit(),Vector3.ZERO,mat)

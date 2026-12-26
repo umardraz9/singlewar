@@ -41,6 +41,18 @@ func load_role(role:String)->Array:
 	atlases[role]=frames
 	return frames
 
+func soldier_card()->Sprite3D:
+	var card=Sprite3D.new()
+	card.name="ApprovedSpriteAtlas"
+	card.centered=true
+	card.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+	if not OS.has_feature("web"): card.alpha_cut=SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	card.alpha_scissor_threshold=.19
+	card.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	card.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.shaded=false
+	return card
+
 func add_actor(e):
 	if g.testing or g.terrain not in [3,4] or not e.has("van_role"): return
 	var role:String=e.van_role
@@ -57,15 +69,7 @@ func add_actor(e):
 	var root=Node3D.new()
 	root.name="PaintedInfantry_"+role
 	add_child(root)
-	var card=Sprite3D.new()
-	card.name="ApprovedSpriteAtlas"
-	card.centered=true
-	card.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-	card.alpha_cut=SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	card.alpha_scissor_threshold=.19
-	card.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	card.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	card.shaded=false
+	var card=soldier_card()
 	root.add_child(card)
 	var shade=ART.shadow(root,g.sunscar.shadow_material,.88 if role=="heavy" else .76,.61)
 	shade.position.y=.016

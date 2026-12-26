@@ -1,6 +1,12 @@
 extends RefCounted
 # Each column is a pair of sprites. IDs always refer to sheet order, not unlock order.
-const SHEETS=[preload("res://battle/elite_v1.png"),preload("res://battle/elite_v2.png"),preload("res://battle/elite_v3.png")]
+static var textures={}
+static func sheet(id:int)->Texture2D:
+	var group=floori(id/3.)
+	if not textures.has(group):
+		textures[group]=load("res://battle/elite_v%d.png"%(group+1))
+	return textures[group]
+
 const FRIENDS=["Arc Trooper","Lancer","Salvo","Beacon","Rampart","Hornet","Tempest","Mirage","Orbit"]
 const ENEMIES=["Marshal","Welder","Reaper","Tracker","Bull","Mortar","Phantom","Anchor","Swarm"]
 const JOIN=[9,16,28,6,14,22,32,38,45]
@@ -33,6 +39,8 @@ func _init(game):
 	g=game
 	allies=pool(JOIN,0)
 	enemies=pool(ARRIVE,1)
+	# Decode the selected groups at deployment, never on the first shot.
+	for id in allies+enemies: sheet(id)
 
 func pool(levels:Array,side:int)->Array:
 	if g.stage==4: return [0]
@@ -62,7 +70,7 @@ static func lesson(id:int,side:int)->Array:
 	return [(FRIENDS if side==0 else ENEMIES)[id],(TIPS if side==0 else COUNTERS)[id],"Stage %02d   /   %s"%[level,("Recharge %ds"%int(CD[id])) if side==0 else "Boss escort"]]
 
 func outfit(sprite:Sprite3D,id:int,side:int,height:float):
-	sprite.texture=SHEETS[id/3]
+	sprite.texture=sheet(id)
 	sprite.region_enabled=true
 	sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.region_rect=region(id,side)

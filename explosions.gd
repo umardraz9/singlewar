@@ -20,14 +20,14 @@ func emit_part(k,p,v,size,life,gravity):
 func blast(p,size):
 	var w=minf(size,2.45)
 	var web=OS.has_feature("web")
-	if web and (w<.55 or active.size()>30): return
+	if web and (w<.55 or active.size()>=16): return
 	var start=rng.randf_range(0.,TAU)
 	var sparks=7 if w>=.67 else 4
 	var flame=10 if w>=.67 else 5
 	# Cap geometry in chain kills. The screen flash and smoke always play.
 	if web:
-		sparks=3
-		flame=3
+		sparks=2
+		flame=2
 	if active.size()+sparks+flame>144: return
 	for i in sparks:
 		var a=start+i*TAU/sparks+rng.randf_range(-.18,.18)

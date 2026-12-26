@@ -110,6 +110,11 @@ func build_harbor_runabout(truck:Node3D,index:int):
 			block(wheel,Vector3(.024,.043,.15),Vector3(s*.122,0.,0.),edge)
 			axles.append(wheel)
 	harbor_axles.append(axles)
+	if OS.has_feature("web"):
+		# Keep suspension and steering independent. Reuse the roadside mast shader.
+		var art=preload("res://battle_art.gd")
+		art.merge_rigid(body)
+		for wheel in axles: art.merge_rigid(wheel)
 
 func reset():
 	visible=false

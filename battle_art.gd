@@ -6,7 +6,6 @@ const HERO=preload("res://battle/heroes.png")
 const ENEMIES=preload("res://battle/foes.png")
 const ARMOR=preload("res://battle/armor.png")
 const KIT=preload("res://battle/armory.png")
-const PADS=preload("res://battle/pads.png")
 const LEGION=preload("res://battle/legion.png")
 const REWARDS=preload("res://battle/rewards.png")
 const BLUE=Rect2(59,149,668,684)
@@ -36,7 +35,8 @@ static func card(parent,sheet,region,width,foot=true):
 	sprite.region_rect=region
 	sprite.pixel_size=width/region.size.x
 	sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	if not OS.has_feature("web"):
+		sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	sprite.alpha_scissor_threshold=.27
 	sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -64,3 +64,34 @@ static func icon(canvas,texture,region,center,width):
 	var size=region.size*width/region.size.x
 	canvas.draw_texture_rect_region(texture,Rect2(center-size*.5,size),region)
 
+
+# Merge opaque rigid parts in local coordinates. Each moving axle or chassis
+# keeps its own transform. Web uses the existing vertex-color material variant.
+static func merge_rigid(parent:Node3D):
+	var finish=StandardMaterial3D.new()
+	finish.vertex_color_use_as_albedo=true
+	finish.vertex_color_is_srgb=true
+	finish.cull_mode=BaseMaterial3D.CULL_DISABLED
+	finish.roughness=.76
+	finish.metallic=.14
+	var tool=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part in parent.get_children():
+		var mat:StandardMaterial3D=part.material_override
+		var tint=mat.albedo_color
+		if mat.emission_enabled: tint=tint.lightened(.27)
+		tool.set_color(tint)
+		var arrays=part.mesh.get_mesh_arrays()
+		var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		for i in arrays[Mesh.ARRAY_INDEX]:
+			tool.set_normal(part.basis*normals[i])
+			tool.add_vertex(part.transform*verts[i])
+		parent.remove_child(part)
+		part.queue_free()
+	tool.index()
+	var combined=MeshInstance3D.new()
+	combined.mesh=tool.commit()
+	combined.material_override=finish
+	combined.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(combined)

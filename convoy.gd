@@ -5,8 +5,6 @@ var hull
 const Art=preload("res://battle_art.gd")
 var chassis:Sprite3D
 var copter
-var aircraft:Sprite3D
-var rotor
 var harbor_airframe:Node3D
 var harbor_rotor:Node3D
 var harbor_tail:Node3D
@@ -20,6 +18,7 @@ var salvo={}
 var air_pressure_at=0.
 var air_flash=0.
 var air_retreat=false
+var queued_support=false
 var air_counterhits=0
 var air_passes=0
 var air_turn_rate=0.
@@ -59,14 +58,11 @@ var destroyed=0
 var dodged=0
 var strikes=0
 var sorties=0
+var air_side=1.
+var air_spacing=0.
 var specials=0
 var cannons=0
 var shield_hits=0
-
-func mount(kind,parent):
-	var n=g.art.make(kind)
-	parent.add_child(n)
-	return n
 
 func setup(game):
 	g=game
@@ -74,17 +70,13 @@ func setup(game):
 	add_child(hull)
 	copter=Node3D.new()
 	add_child(copter)
-	aircraft=Art.card(copter,Art.ARMOR,Art.HELI,3.19,false)
-	rotor=mount("rotor",copter)
-	rotor.scale=Vector3.ONE*.84
-	rotor.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	build_harbor_airframe()
 
 func reset():
 	if raid and raid.body:
 		raid.body.hide()
 		raid.body.queue_free()
-	raid=preload("res://harbor_raid.gd").new() if g.gunship else null
+	raid=preload("res://harbor_raid.gd").new()
 	for b in blocks: b.n.queue_free()
 	perfects=0
 	counter=false
@@ -104,6 +96,7 @@ func reset():
 	rescues=g.menu.tiers[4]
 	reload_time=.28
 	air_time=0
+	queued_support=false
 	air_wait=0
 	air_shot=0
 	harbor_rockets=0
@@ -135,14 +128,28 @@ func message(t):
 
 func launch(free_drop=false):
 	if g.mode!="run" or (air_wait>0 and not free_drop): return
+	if air_time>0.:
+		# A bonus during a pass should not teleport the helicopter to the other side.
+		if free_drop:
+			if air_time>AIR_EXIT and not air_retreat:
+				air_time=maxf(air_time,9. if g.tactics.has(2) else 6.)
+				air_wait=maxf(air_wait,air_time)
+				g.survival.air_lane=g.x
+			else: queued_support=true
+		return
 	air_time=9. if g.tactics.has(2) else 6.
-	if g.stage>=4: reset_harbor_air()
+	reset_harbor_air()
 	if g.survival.live: g.survival.air_lane=g.x
 	if not free_drop: air_wait=13-g.menu.tiers[3]-(3 if g.tactics.has(2) else 0)
+	air_wait=maxf(air_wait,air_time)
 	air_shot=.42
 	sorties+=1
+	air_side=1. if sorties%2==1 else -1.
+	air_spacing=0.
+	if raid and raid.body and raid.body.visible:
+		air_side=-1. if raid.body.position.x>=0. else 1.
 	copter.visible=true
-	if g.stage>=4 and not g.testing: g.sound.play("lift",5.)
+	if not g.testing: g.sound.play("lift",5.)
 	else: g.cue("lift")
 	message("AIR SUPPORT")
 
@@ -242,6 +249,7 @@ func reset_harbor_air():
 	air_burst=0.
 	if harbor_airframe: harbor_airframe.hide()
 	if harbor_airframe: harbor_airframe.rotation=Vector3.ZERO
+	for tip in harbor_ports: tip.get_parent().rotation=Vector3.ZERO
 
 func air_material(tone:String,roughness:float=.62,glow:float=0.)->StandardMaterial3D:
 	var m=StandardMaterial3D.new()
@@ -284,30 +292,48 @@ func build_harbor_airframe():
 
 func air_focus():
 	var victim=nearest()
-	if g.survival.live: victim=g.survival.air_victim(victim)
+	if g.survival.live:
+		var lane_target=g.survival.air_victim(victim)
+		if lane_target!=null or g.stage>=4: victim=lane_target
 	return victim
 
 func air_damage_scale()->float:
-	return lerpf(.63,1.,air_integrity) if g.stage>=4 else 1.
+	return lerpf(.63,1.,air_integrity)
+
+# The end of a pass must clear both the cockpit and rotors on ultrawide windows.
+func screen_edge(at:Vector3)->float:
+	var depth=maxf(.1,(at-g.cam.global_position).dot(-g.cam.global_basis.z))
+	var size=g.cam.get_viewport().get_visible_rect().size
+	return g.cam.project_position(size*.5,depth).distance_to(g.cam.project_position(size*Vector2(1.,.5),depth))
 
 func fly_harbor_air(dt:float):
 	air_age+=dt
 	air_flash=maxf(0.,air_flash-dt*3.)
-	var side=1. if sorties%2==1 else -1.
+	var side=air_side
 	var wide=clampf((g.hud.size.x/maxf(1.,g.hud.size.y)-.57)/.88,0.,1.)
 	# Ingress brakes into a descending curve. The return turn leads
 	# the climb so a retreat never teleports the aircraft offscreen.
 	var enter=pow(1.-clampf(air_age/1.48,0.,1.),2.6)
 	var exit=clampf(1.-air_time/AIR_EXIT,0.,1.)
-	var climb=exit*exit
+	var climb=pow(clampf((exit-AIR_TURN_FIRST)/(1.-AIR_TURN_FIRST),0.,1.),2.)
 	var orbit=air_age*.88
 	var edge=enter+climb
 	var drift=sin(orbit-.25)
 	if air_age<=dt*1.01: flight_center=g.cam.position.x
 	flight_center=lerpf(flight_center,g.cam.position.x,1.-exp(-3.1*dt))
-	var x=lerpf(.96,3.03,wide)+drift*lerpf(.12,.36,wide)+edge*(6.+wide*2.2)
+	var x=lerpf(.96,3.03,wide)+drift*lerpf(.12,.36,wide)
 	var y=lerpf(4.17,3.72,wide)+.68*enter+1.35*climb+.079*cos(orbit*1.42)
 	var z=.14+2.85*enter+.66*cos(orbit)-3.6*climb
+	# Ease outward as the gunship crosses into the near aircraft's silhouette.
+	var conflict=0.
+	if raid and raid.body and raid.body.visible:
+		conflict=smoothstep(-.35,1.65,side*raid.body.position.x/g.breadth)
+	air_spacing=lerpf(air_spacing,conflict,1.-exp(-dt*4.5))
+	x+=lerpf(.30,1.20,wide)*air_spacing
+	y-=.48*air_spacing
+	if edge>0.:
+		var beyond=screen_edge(Vector3(flight_center,y,z))+3.1
+		x=lerpf(x,maxf(x+5.,beyond),edge)
 	copter.scale=Vector3.ONE*lerpf(.54,.79,wide)
 	copter.position=Vector3(flight_center+side*x,y,z)
 	var victim=air_focus()
@@ -455,7 +481,7 @@ func resolve_salvo(dt:float):
 			if g.mode!="run": return
 
 func update_movement(dt):
-	if g.stage>=4 and g.mode=="run":
+	if g.mode=="run":
 		tick_rounds(dt)
 		if g.mode!="run": return
 		resolve_salvo(dt)
@@ -472,28 +498,12 @@ func update_movement(dt):
 	chassis.scale.y=1.-.034*compression+.008*sin(g.clock*11.)
 	air_wait=maxf(0,air_wait-dt)
 	air_time=maxf(0,air_time-dt)
+	if queued_support and air_time<=0. and g.mode=="run":
+		queued_support=false
+		launch(true)
 	copter.visible=air_time>0
-	harbor_airframe.visible=copter.visible and g.stage>=4
-	aircraft.visible=g.stage<4
-	rotor.visible=g.stage<4
-	if air_time>0 and g.stage>=4:
-		fly_harbor_air(dt)
-	elif air_time>0:
-		var side=1 if sorties%2==1 else -1
-		var fly=minf(1,minf(air_time,(9. if g.tactics.has(2) else 6.)-air_time)*1.78)
-		var aspect=g.hud.size.x/g.hud.size.y
-		var wide=clampf((aspect-.57)/.88,0.,1.)
-		var depth=clampf((g.team.size()-10.)/22.,0.,1.)
-		copter.scale=Vector3.ONE*(.615+.52*wide)
-		var height=lerpf(4.78+.51*depth,3.75+.63*depth,smoothstep(.45,1.,wide))
-		var sweep=1.53+wide*2.83+(1-fly)*6.
-		var clearance=(1.-wide)*smoothstep(0.,.4,boss_clock) if g.boss else 0.
-		sweep+=.53*clearance
-		height+=.27*clearance
-		copter.position=Vector3(g.cam.position.x+side*sweep,height+.109*sin(g.clock*4),.05+.63*sin(g.clock*2))
-		aircraft.flip_h=side<0
-		rotor.position=(g.cam.global_basis.y*.876-g.cam.global_basis.x*.247*side)+Vector3.BACK*.05
-		rotor.rotate_y(31*dt)
+	harbor_airframe.visible=copter.visible
+	if copter.visible: fly_harbor_air(dt)
 	block_time-=dt
 	if block_time<=0 and g.wave<=g.cfg.waves and (not g.survival.live or not g.survival.approaching()): debris()
 	for b in blocks.duplicate():
@@ -535,37 +545,26 @@ func support(dt):
 	if g.mode!="run" or air_time<=0 or air_shot>0: return
 	victim=air_focus()
 	if victim==null: return
-	if g.stage>=4:
-		if air_age<.83 or air_time<=AIR_EXIT or air_retreat: return
-		var to:Vector3=victim.n.position-copter.position
-		to.y=0.
-		var forward:Vector3=-harbor_airframe.global_basis.z
-		forward.y=0.
-		if to.length_squared()>.01 and forward.normalized().dot(to.normalized())<.96: return
-		air_passes+=1
+	if air_age<.83 or air_time<=AIR_EXIT or air_retreat: return
+	var to:Vector3=victim.n.position-copter.position
+	to.y=0.
+	var forward:Vector3=-harbor_airframe.global_basis.z
+	forward.y=0.
+	if to.length_squared()>.01 and forward.normalized().dot(to.normalized())<.96: return
+	air_passes+=1
 	air_shot=.72
 	var p=victim.n.position+Vector3.UP*.53
-	if g.stage>=4 and air_passes%3==0:
+	if air_passes%3==0:
 		harbor_rockets+=1
 		for tip in harbor_ports: flash_gun(tip.global_position)
 		salvo={"ports":harbor_ports.map(func(port):return port.global_position),
 			"time":0.,"target":p,"damage":6.8*g.cfg.health*air_damage_scale()}
 		g.cue("missile")
 		return
-	g.cue("rotary" if g.stage>=4 else "missile")
-	if g.stage>=4:
-		air_burst=.16
-		burst_point=p+victim.actor.position*victim.n.scale
-		air_round(harbor_ports[0],burst_point,3.*g.cfg.health*air_damage_scale())
-		return
-	else:
-		for s in [-1,1]:
-			fire(copter.global_position+g.cam.global_basis.x*((-.32+.26*s)*(-1. if aircraft.flip_h else 1.))*copter.scale.x-g.cam.global_basis.y*.66*copter.scale.y,p+victim.actor.position*victim.n.scale,Color("4fffff"))
-	g.blast(p+victim.actor.position*victim.n.scale,.52)
-	for e in g.mobs.duplicate():
-		if g.targetable(e) and Vector2((e.n.position.x-p.x)/g.breadth,e.n.position.z-p.z).length()<2.28:
-			g.hit(e,(3. if g.stage>=4 else 4.2)*g.cfg.health*air_damage_scale(),e.n.position+Vector3.UP*.45)
-			if g.mode!="run": return
+	g.cue("rotary")
+	air_burst=.16
+	burst_point=p+victim.actor.position*victim.n.scale
+	air_round(harbor_ports[0],burst_point,3.*g.cfg.health*air_damage_scale())
 
 func nearest():
 	var victim=null
@@ -823,14 +822,14 @@ func incoming(e,damage):
 	return g.survival.incoming(e,damage) if g.survival.live else damage
 
 func paint_world():
-	if g.stage>=4: draw_air_fire()
+	draw_air_fire()
 	if raid: raid.paint(g)
 	if g.elites: g.elites.paint()
 	var mid=g.hud.size.x*.5
 	var h=g.hud.size.y
 	if shielded and g.boss: Attacks.shield(g)
 	for a in alerts: Attacks.lane(g,a)
-	if g.stage>=4 and copter.visible and air_counterhits>0 and not g.cam.is_position_behind(copter.global_position):
+	if copter.visible and air_counterhits>0 and not g.cam.is_position_behind(copter.global_position):
 		var screen:Vector2=g.cam.unproject_position(copter.global_position+Vector3.UP*.78)
 		if air_integrity<.55:
 			var engine=g.cam.unproject_position(harbor_airframe.to_global(Vector3(0,.24,.61)))

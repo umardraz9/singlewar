@@ -1,6 +1,9 @@
 extends RefCounted
 # The journal overlays the lobby or victory screen. No battles run underneath.
-const ART=preload("res://ui/story.png")
+static var ART:Texture2D:
+	get:
+		if ART==null: ART=load("res://ui/story.png")
+		return ART
 const SCORE=[preload("res://audio/story0.wav"),preload("res://audio/story1.wav"),preload("res://audio/story2.wav"),preload("res://audio/story3.wav")]
 # Existing story bits 0..3 stay stable across saves. The journal uses story order.
 const AFTER=[0,3,7,50,6,8,9,10]

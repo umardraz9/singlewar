@@ -84,6 +84,7 @@ func offer(x: float):
 	# The face toward the camera carries a second high-contrast medical cross.
 	box(Vector3(.31,.063,.035),Vector3(0,.429,.312),bright)
 	box(Vector3(.07,.245,.035),Vector3(0,.425,.313),bright)
+	if OS.has_feature("web"): g.Battle.merge_rigid(node)
 	node.position=Vector3(lane*g.breadth,0.,START_Z)
 	g.cue("join")
 

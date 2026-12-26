@@ -19,8 +19,14 @@ var tier=-1
 var specialty=-1
 var last=-1
 
-const MEDIC=preload("res://battle/medic.png")
-const SCOUT=preload("res://battle/scout.png")
+static var MEDIC:Texture2D:
+	get:
+		if MEDIC==null: MEDIC=load("res://battle/medic.png")
+		return MEDIC
+static var SCOUT:Texture2D:
+	get:
+		if SCOUT==null: SCOUT=load("res://battle/scout.png")
+		return SCOUT
 var role=0
 var captain=false
 var library
@@ -47,7 +53,7 @@ func setup(rank,index,art):
 	role=index
 	captain=index==0
 	library=art
-	var sheet=[LEADER,MEDIC,SCOUT][role] if role<3 else Art.HERO
+	var sheet=hero_sheet(role) if role<3 else Art.HERO
 	body=Art.card(self,sheet,FRAMES[0],1.18)
 	body.pixel_size=.00355 if role<3 else .00296
 	equip(rank)
@@ -160,3 +166,7 @@ func pose(g,index,dt,stride):
 		g.round_fx(muzzle,round_target,index,charged,tier)
 
 
+
+static func hero_sheet(role:int)->Texture2D:
+	if role==0: return LEADER
+	return MEDIC if role==1 else SCOUT

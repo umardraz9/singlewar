@@ -333,12 +333,17 @@ func update(dt):
 				add(blue,far-(blue_pitch() if blue else 12.04))
 	layout()
 
+# Keep the web font atlas small as crate labels approach the camera.
+func label_size(value:float,upper:int)->int:
+	var size=clampi(roundi(value),10,upper)
+	return size-(size%2) if g.web_canvas else size
+
 func paint():
 	for a in g.gates:
 		if a.blue:
 			if g.opening.live:
 				var kind=g.tactics.blue_kind(a)
-				if g.terrain==4 and kind=="":
+				if g.terrain==4 and kind=="" and not g.web_canvas:
 					paint_harbor_card(a)
 				else:
 					if a.has("harbor_number"): a.harbor_number.hide()
@@ -357,7 +362,7 @@ func paint():
 			p.x=clampf(p.x,label_w*.5+3.,g.hud.size.x-label_w*.5-3.)
 			g.box(p.x,cy,label_w+3,tag_h+3,Color("522907"),7)
 			g.box(p.x,cy-1,label_w,tag_h,g.amber,6)
-			g.label_at(p.x,cy-1,title,clampi(roundi(label_w*.172),10,18),g.navy)
+			g.label_at(p.x,cy-1,title,label_size(label_w*.172,18),g.navy)
 		var unit=maxf(1.,w*.044)
 		if w>=105.:
 			var center=Vector2(p.x-w*.17,y)
@@ -365,7 +370,7 @@ func paint():
 			for j in 4:
 				var d=Vector2.from_angle(j*PI*.5)
 				g.hud.draw_line(center+d*w*.029,center+d*w*.065,Color.WHITE,1.5,true)
-		g.label_at(p.x+(w*.04 if w>=105. else 0.),y,"%d/%d"%[a.hits,a.goal],clampi(roundi(w*.135),10,32))
+		g.label_at(p.x+(w*.04 if w>=105. else 0.),y,"%d/%d"%[a.hits,a.goal],label_size(w*.135,32))
 		var pitch=w*.54/a.goal
 		for j in a.goal:
 			g.box(p.x-w*.27+(j+.5)*pitch,p.y-w*.174,pitch*.88,unit,Color("ffca15") if j<a.hits else Color("616370"),1)

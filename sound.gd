@@ -47,7 +47,7 @@ func _ready():
 	for key in ["guard","pulse","crossfire"]:
 		sounds[key]=load("res://audio/defense_"+key+".wav")
 	sounds.heartbeat=preload("res://audio/survival_heartbeat.wav")
-	for j in 14:
+	for j in (9 if OS.has_feature("web") else 14):
 		var player=AudioStreamPlayer.new()
 		add_child(player)
 		channels.append({"player":player,"priority":0,"at":0})
